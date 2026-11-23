@@ -1,6 +1,7 @@
 "use client";
 import React, { useState } from 'react';
 import { Heart, Instagram, Twitter, Facebook, Menu, X, ArrowRight } from 'lucide-react';
+import AuthLinks from '@/components/AuthLinks';
 
 const App = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -44,6 +45,7 @@ const App = () => {
             <a href="#news" className="hover:text-[#ff2e63] transition">NEWS</a>
             <a href="#blog" className="hover:text-[#ff2e63] transition">BLOG</a>
             <a href="#contact" className="hover:text-[#ff2e63] transition">CONTACT</a>
+            <AuthLinks />
             <div className="flex gap-4 ml-4 border-l-2 border-gray-200 pl-4">
               {/* size={24} -> w-6 h-6 (24px) */}
               <a href="#" className="hover:text-[#08d9d6] hover:scale-110 transition duration-300"><Instagram className="w-6 h-6" /></a>
@@ -65,6 +67,9 @@ const App = () => {
               <a href="#news" onClick={toggleMenu} className="py-2 hover:bg-gray-50 rounded text-[#ff2e63]">NEWS</a>
               <a href="#blog" onClick={toggleMenu} className="py-2 hover:bg-gray-50 rounded text-[#ff2e63]">BLOG</a>
               <a href="#contact" onClick={toggleMenu} className="py-2 hover:bg-gray-50 rounded text-[#ff2e63]">CONTACT</a>
+              <div className="flex flex-col items-center gap-4 py-2 text-[#ff2e63]">
+                <AuthLinks onNavigate={toggleMenu} />
+              </div>
               <div className="flex justify-center gap-6 pt-2">
                 <a href="#"><Instagram className="text-gray-500 w-6 h-6" /></a>
                 <a href="#"><Twitter className="text-gray-500 w-6 h-6" /></a>
