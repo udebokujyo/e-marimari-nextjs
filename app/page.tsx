@@ -1,12 +1,11 @@
 "use client";
 import React, { useState } from 'react';
-import { Heart, Instagram, Twitter, Facebook, Menu, X, ArrowRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
+import Header from './components/Header';
+import Footer from './components/Footer';
 
 const App = () => {
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [formStatus, setFormStatus] = useState('idle'); // idle, submitting, success
-
-  const toggleMenu = () => setIsMenuOpen(!isMenuOpen);
 
   // TypeScript用に型注釈 (: React.FormEvent) を追加
   const handleFormSubmit = (e: React.FormEvent) => {
@@ -30,49 +29,7 @@ const App = () => {
       `}</style>
 
       {/* --- Header --- */}
-      <header className="sticky top-0 z-50 bg-white border-b-4 border-[#08d9d6]">
-        <div className="container mx-auto px-4 py-3 flex justify-between items-center">
-          {/* Logo */}
-          <a href="#" className="flex items-center gap-2 text-2xl md:text-3xl font-extrabold text-[#ff2e63] tracking-wider hover:opacity-80 transition">
-            {/* size={28} -> w-7 h-7 (28px) */}
-            <Heart className="fill-current w-7 h-7" />
-            <span>e-marimari</span>
-          </a>
-
-          {/* Desktop Nav */}
-          <nav className="hidden md:flex items-center gap-8 font-bold text-lg">
-            <a href="#news" className="hover:text-[#ff2e63] transition">NEWS</a>
-            <a href="#blog" className="hover:text-[#ff2e63] transition">BLOG</a>
-            <a href="#contact" className="hover:text-[#ff2e63] transition">CONTACT</a>
-            <div className="flex gap-4 ml-4 border-l-2 border-gray-200 pl-4">
-              {/* size={24} -> w-6 h-6 (24px) */}
-              <a href="#" className="hover:text-[#08d9d6] hover:scale-110 transition duration-300"><Instagram className="w-6 h-6" /></a>
-              <a href="#" className="hover:text-[#08d9d6] hover:scale-110 transition duration-300"><Twitter className="w-6 h-6" /></a>
-            </div>
-          </nav>
-
-          {/* Mobile Menu Button */}
-          <button className="md:hidden text-[#ff2e63]" onClick={toggleMenu}>
-            {/* size={32} -> w-8 h-8 (32px) */}
-            {isMenuOpen ? <X className="w-8 h-8" /> : <Menu className="w-8 h-8" />}
-          </button>
-        </div>
-
-        {/* Mobile Nav Dropdown */}
-        {isMenuOpen && (
-          <div className="md:hidden bg-white border-b border-gray-100 p-4 absolute w-full shadow-lg">
-            <nav className="flex flex-col gap-4 font-bold text-center">
-              <a href="#news" onClick={toggleMenu} className="py-2 hover:bg-gray-50 rounded text-[#ff2e63]">NEWS</a>
-              <a href="#blog" onClick={toggleMenu} className="py-2 hover:bg-gray-50 rounded text-[#ff2e63]">BLOG</a>
-              <a href="#contact" onClick={toggleMenu} className="py-2 hover:bg-gray-50 rounded text-[#ff2e63]">CONTACT</a>
-              <div className="flex justify-center gap-6 pt-2">
-                <a href="#"><Instagram className="text-gray-500 w-6 h-6" /></a>
-                <a href="#"><Twitter className="text-gray-500 w-6 h-6" /></a>
-              </div>
-            </nav>
-          </div>
-        )}
-      </header>
+      <Header />
 
       {/* --- Hero Section --- */}
       <section className="bg-gradient-to-r from-[#ff2e63] via-[#ff7eb3] to-[#08d9d6] text-white pt-20 pb-24 text-center rounded-b-[40px] md:rounded-b-[60px] shadow-lg relative overflow-hidden">
@@ -188,17 +145,7 @@ const App = () => {
       </section>
 
       {/* --- Footer --- */}
-      <footer className="bg-[#252a34] text-white py-12 text-center">
-        <div className="container mx-auto px-4">
-          <div className="flex justify-center gap-8 mb-8">
-            {/* Footer icons: size={28} -> w-7 h-7 (28px) */}
-            <a href="#" className="hover:text-[#08d9d6] hover:scale-125 transition duration-300"><Instagram className="w-7 h-7" /></a>
-            <a href="#" className="hover:text-[#08d9d6] hover:scale-125 transition duration-300"><Twitter className="w-7 h-7" /></a>
-            <a href="#" className="hover:text-[#08d9d6] hover:scale-125 transition duration-300"><Facebook className="w-7 h-7" /></a>
-          </div>
-          <p className="font-bold opacity-80">&copy; 2025 e-marimari Inc. All Rights Reserved.</p>
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 };
