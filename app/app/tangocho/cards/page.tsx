@@ -5,6 +5,7 @@ import { ArrowLeft } from 'lucide-react';
 import Header from '../../../components/Header';
 import Footer from '../../../components/Footer';
 import CopyButton from './CopyButton';
+import WordListButton from './WordListButton';
 import { decks, formatDeck } from '../decks';
 
 export const metadata: Metadata = {
@@ -56,30 +57,16 @@ const CardsPage = () => {
                 className="bg-white border-2 rounded-2xl p-6"
                 style={{ borderColor: color, boxShadow: `5px 5px 0 ${color}` }}
               >
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
                     <h2 className="text-xl font-bold" style={{ color }}>{deck.title}</h2>
                     <p className="text-sm font-bold text-gray-400">{deck.cards.length} 枚</p>
                   </div>
-                  <CopyButton text={formatDeck(deck)} />
+                  <div className="flex flex-wrap gap-3">
+                    <WordListButton title={deck.title} cards={deck.cards} color={color} copyText={formatDeck(deck)} />
+                    <CopyButton text={formatDeck(deck)} />
+                  </div>
                 </div>
-
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="text-left text-gray-400">
-                      <th className="py-2 pr-4 font-bold w-1/3">表面</th>
-                      <th className="py-2 font-bold">裏面</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {deck.cards.map((card) => (
-                      <tr key={card.front} className="border-t border-gray-100">
-                        <td className="py-2 pr-4 font-bold">{card.front}</td>
-                        <td className="py-2 text-gray-600">{card.back}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
               </article>
             );
           })}
