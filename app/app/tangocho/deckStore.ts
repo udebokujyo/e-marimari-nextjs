@@ -2,7 +2,7 @@
 // DECKS_TABLE_NAME が設定されていれば DynamoDB、なければ（開発時だけ）メモリ上の仮データを使う。
 import { randomUUID } from 'crypto';
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
-import { DynamoDBDocumentClient, ScanCommand, PutCommand, DeleteCommand } from '@aws-sdk/lib-dynamodb';
+import { DynamoDBDocumentClient, ScanCommand, PutCommand, UpdateCommand, DeleteCommand } from '@aws-sdk/lib-dynamodb';
 import { initialDecks, type Card, type Deck } from './decks';
 
 // DynamoDB に保存する1件。パーティションキーは id（文字列）
@@ -77,6 +77,34 @@ export const importInitialDecks = async (): Promise<void> => {
   const now = Date.now();
   for (const [index, deck] of initialDecks.entries()) {
     await putItem({ id: randomUUID(), title: deck.title, cards: deck.cards, createdAt: new Date(now + index).toISOString() });
+  }
+};
+
+// タイトルとカードを書き換える。並び順を変えないよう、作成日時はそのままにする。
+// 別の画面で削除済みの単語帳を作り直さないよう、存在するときだけ更新する
+export class DeckNotFoundError extends Error {}
+
+export const updateDeck = async (id: string, title: string, cards: Card[]): Promise<void> => {
+  if (isMemoryMode()) {
+    const item = getMemoryItems().find((deck) => deck.id === id);
+    if (!item) throw new DeckNotFoundError();
+    item.title = title;
+    item.cards = cards;
+    return;
+  }
+  try {
+    await getClient().send(
+      new UpdateCommand({
+        TableName: tableName,
+        Key: { id },
+        UpdateExpression: 'SET title = :title, cards = :cards',
+        ConditionExpression: 'attribute_exists(id)',
+        ExpressionAttributeValues: { ':title': title, ':cards': cards },
+      }),
+    );
+  } catch (e) {
+    if (e instanceof Error && e.name === 'ConditionalCheckFailedException') throw new DeckNotFoundError();
+    throw e;
   }
 };
 

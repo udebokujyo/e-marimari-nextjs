@@ -17,7 +17,7 @@ AWS コンソールの DynamoDB で、テーブルを作成します。
 
 ## 2. アクセス権限を用意する
 
-サイトのサーバーから、このテーブルを読み書きできる権限が必要です。必要な操作は `Scan`、`PutItem`、`DeleteItem` の3つです。
+サイトのサーバーから、このテーブルを読み書きできる権限が必要です。必要な操作は `Scan`、`PutItem`、`UpdateItem`、`DeleteItem` の4つです。
 
 ```json
 {
@@ -25,7 +25,7 @@ AWS コンソールの DynamoDB で、テーブルを作成します。
   "Statement": [
     {
       "Effect": "Allow",
-      "Action": ["dynamodb:Scan", "dynamodb:PutItem", "dynamodb:DeleteItem"],
+      "Action": ["dynamodb:Scan", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem"],
       "Resource": "arn:aws:dynamodb:ap-northeast-1:<アカウントID>:table/tangocho-decks"
     }
   ]

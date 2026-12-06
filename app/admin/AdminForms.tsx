@@ -1,7 +1,7 @@
 "use client";
-import React, { useActionState, useEffect, useRef } from 'react';
-import { LogIn, Plus, Trash2, Upload } from 'lucide-react';
-import { login, addDeckAction, deleteDeckAction, importInitialDecksAction, type FormState } from './actions';
+import React, { useActionState, useEffect, useRef, useState } from 'react';
+import { LogIn, Pencil, Plus, Save, Trash2, Upload } from 'lucide-react';
+import { login, addDeckAction, updateDeckAction, deleteDeckAction, importInitialDecksAction, type FormState } from './actions';
 
 const initialState: FormState = {};
 
@@ -64,6 +64,63 @@ export const AddDeckForm = () => {
       <button type="submit" disabled={isPending} className={primaryButton}>
         <Plus className="w-5 h-5" strokeWidth={3} />
         {isPending ? '追加中...' : '単語帳を追加'}
+      </button>
+    </form>
+  );
+};
+
+// 一覧の1行。「編集」を押すと、今の内容を入れた入力欄がその下に開く
+export const DeckListItem = ({ id, title, cardCount, text }: { id: string; title: string; cardCount: number; text: string }) => {
+  const [isEditing, setIsEditing] = useState(false);
+
+  return (
+    <li className="border-2 border-gray-100 rounded-2xl p-4">
+      <div className="flex items-center justify-between gap-4">
+        <div>
+          <p className="font-bold">{title}</p>
+          <p className="text-sm text-gray-400 font-bold">{cardCount} 枚</p>
+        </div>
+        <div className="flex items-start gap-2">
+          <button
+            type="button"
+            onClick={() => setIsEditing(!isEditing)}
+            className="inline-flex items-center gap-1 text-sm font-bold text-gray-500 border-2 border-gray-200 px-4 py-2 rounded-full hover:text-[#08a5a3] hover:border-[#08d9d6] transition"
+          >
+            <Pencil className="w-4 h-4" />
+            {isEditing ? '閉じる' : '編集'}
+          </button>
+          <DeleteDeckButton id={id} title={title} />
+        </div>
+      </div>
+      {isEditing && <EditDeckForm id={id} text={text} onSaved={() => setIsEditing(false)} />}
+    </li>
+  );
+};
+
+const EditDeckForm = ({ id, text, onSaved }: { id: string; text: string; onSaved: () => void }) => {
+  const [state, formAction, isPending] = useActionState(updateDeckAction, initialState);
+
+  // 保存できたら入力欄を閉じる
+  useEffect(() => {
+    if (state.message) onSaved();
+  }, [state, onSaved]);
+
+  return (
+    <form action={formAction} className="mt-4 space-y-3">
+      <input type="hidden" name="id" value={id} />
+      <textarea
+        name="text"
+        rows={12}
+        required
+        defaultValue={text}
+        aria-label="単語帳のテキスト"
+        className="w-full p-4 border-2 border-gray-200 rounded-xl font-mono text-sm focus:outline-none focus:border-[#08d9d6] focus:bg-[#f0ffff] transition"
+      />
+      <p className="text-xs text-gray-500">1行目がタイトル、2行目以降が「表面 TAB 裏面」です。行を消すとカードが消え、行を足すとカードが増えます。</p>
+      <Message state={state} />
+      <button type="submit" disabled={isPending} className={primaryButton}>
+        <Save className="w-5 h-5" />
+        {isPending ? '保存中...' : '保存'}
       </button>
     </form>
   );

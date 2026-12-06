@@ -2,7 +2,7 @@
 // 管理ページから呼ぶサーバーアクション。ログイン以外は、毎回ログイン済みかを確かめる。
 import { revalidatePath } from 'next/cache';
 import { checkPassword, endSession, isLoggedIn, startSession } from './auth';
-import { addDeck, deleteDeck, importInitialDecks, listDecks } from '../app/tangocho/deckStore';
+import { addDeck, deleteDeck, DeckNotFoundError, importInitialDecks, listDecks, updateDeck } from '../app/tangocho/deckStore';
 import { parseDeckText } from '../app/tangocho/decks';
 
 export type FormState = { error?: string; message?: string };
@@ -43,6 +43,31 @@ export const addDeckAction = async (_prev: FormState, formData: FormData): Promi
   }
   refresh();
   return { message: `「${result.title}」（${result.cards.length} 枚）を追加しました。` };
+};
+
+export const updateDeckAction = async (_prev: FormState, formData: FormData): Promise<FormState> => {
+  if (!(await isLoggedIn())) {
+    return { error: 'ログインし直してください。' };
+  }
+  const id = String(formData.get('id') ?? '');
+  if (id === '') {
+    return { error: '編集する単語帳が指定されていません。' };
+  }
+  const result = parseDeckText(String(formData.get('text') ?? ''));
+  if (!result.ok) {
+    return { error: result.error };
+  }
+  try {
+    await updateDeck(id, result.title, result.cards);
+  } catch (e) {
+    if (e instanceof DeckNotFoundError) {
+      return { error: 'この単語帳は削除されています。ページを読み込み直してください。' };
+    }
+    console.error(e);
+    return { error: '保存できませんでした。時間をおいてもう一度試してください。' };
+  }
+  refresh();
+  return { message: `「${result.title}」（${result.cards.length} 枚）を保存しました。` };
 };
 
 export const deleteDeckAction = async (_prev: FormState, formData: FormData): Promise<FormState> => {

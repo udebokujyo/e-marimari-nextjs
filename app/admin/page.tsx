@@ -7,8 +7,8 @@ import Footer from '../components/Footer';
 import { isLoggedIn, isPasswordConfigured } from './auth';
 import { logout } from './actions';
 import { listDecks } from '../app/tangocho/deckStore';
-import { initialDecks } from '../app/tangocho/decks';
-import { AddDeckForm, DeleteDeckButton, ImportInitialDecksButton, LoginForm } from './AdminForms';
+import { formatDeck, initialDecks } from '../app/tangocho/decks';
+import { AddDeckForm, DeckListItem, ImportInitialDecksButton, LoginForm } from './AdminForms';
 
 export const metadata: Metadata = {
   title: '管理ページ | e-marimari',
@@ -74,13 +74,13 @@ const AdminPage = async () => {
                 ) : (
                   <ul className="space-y-3">
                     {decks.map((deck) => (
-                      <li key={deck.id} className="flex items-center justify-between gap-4 border-2 border-gray-100 rounded-2xl p-4">
-                        <div>
-                          <p className="font-bold">{deck.title}</p>
-                          <p className="text-sm text-gray-400 font-bold">{deck.cards.length} 枚</p>
-                        </div>
-                        <DeleteDeckButton id={deck.id} title={deck.title} />
-                      </li>
+                      <DeckListItem
+                        key={deck.id}
+                        id={deck.id}
+                        title={deck.title}
+                        cardCount={deck.cards.length}
+                        text={formatDeck(deck)}
+                      />
                     ))}
                   </ul>
                 )}
