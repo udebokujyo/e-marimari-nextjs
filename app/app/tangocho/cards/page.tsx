@@ -45,8 +45,8 @@ const CardsPage = async () => {
           <div className="text-center">
             <h1 className="text-3xl md:text-5xl font-extrabold mb-4 drop-shadow-md">単語カードを取得</h1>
             <p className="text-lg md:text-xl font-bold opacity-90 leading-relaxed">
-              「取得」を押すと、単語帳がクリップボードにコピーされます。<br className="hidden md:block"/>
-              アプリに貼り付けて取り込んでください。
+              「取得」を押すと、単語帳をコピーしてアプリに取り込みます。<br className="hidden md:block"/>
+              アプリが開かないときは、アプリに貼り付けて取り込んでください。
             </p>
           </div>
         </div>

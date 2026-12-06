@@ -23,6 +23,13 @@ const copyText = async (text: string) => {
   if (!ok) throw new Error('copy failed');
 };
 
+// コピーしたあとに単語帳アプリを呼び出すリンク。
+// アプリはこのリンクで前面に戻り、クリップボードの内容を取り込む。
+// package を指定しているので、ほかのアプリが反応することはない（Android の Chrome などで使える形式）
+const APP_IMPORT_URL = 'intent://import#Intent;scheme=tangocho;package=com.emarimari.tangocho;end';
+
+const isAndroid = () => /Android/i.test(navigator.userAgent);
+
 const CopyButton = ({ text }: Props) => {
   const [status, setStatus] = useState<'idle' | 'copied' | 'error'>('idle');
 
@@ -32,6 +39,12 @@ const CopyButton = ({ text }: Props) => {
       setStatus('copied');
     } catch {
       setStatus('error');
+      setTimeout(() => setStatus('idle'), 2000);
+      return;
+    }
+    // Android では、コピーできたらすぐアプリを呼び出す。それ以外（iPhone、パソコン）はコピーだけ
+    if (isAndroid()) {
+      window.location.href = APP_IMPORT_URL;
     }
     setTimeout(() => setStatus('idle'), 2000);
   };
