@@ -6,16 +6,22 @@ import Header from '../../../components/Header';
 import Footer from '../../../components/Footer';
 import CopyButton from './CopyButton';
 import WordListButton from './WordListButton';
-import { decks, formatDeck } from '../decks';
+import { formatDeck } from '../decks';
+import { listDecks } from '../deckStore';
 
 export const metadata: Metadata = {
   title: '単語カードを取得 | まんま!電子単語帳 | e-marimari',
   description: 'まんま!電子単語帳に取り込める単語カードの一覧です。',
 };
 
+// 単語帳は管理ページから追加・削除されるので、毎回 DynamoDB から読み直す
+export const dynamic = 'force-dynamic';
+
 const colors = ['#08d9d6', '#ffb703', '#8338ec', '#ff2e63'];
 
-const CardsPage = () => {
+const CardsPage = async () => {
+  const decks = await listDecks();
+
   return (
     <div className="min-h-screen bg-white text-[#252a34] font-rounded">
       {/* フォント設定 */}
@@ -49,6 +55,9 @@ const CardsPage = () => {
       {/* --- Deck List Section --- */}
       <section className="py-16 px-4">
         <div className="container mx-auto max-w-3xl space-y-8">
+          {decks.length === 0 && (
+            <p className="text-center font-bold text-gray-400">単語帳はまだありません。</p>
+          )}
           {decks.map((deck, index) => {
             const color = colors[index % colors.length];
             return (

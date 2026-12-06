@@ -79,8 +79,9 @@ const WordListButton = ({ title, cards, color, copyText }: Props) => {
                   </tr>
                 </thead>
                 <tbody>
-                  {cards.map((card) => (
-                    <tr key={card.front} className="border-t border-gray-100">
+                  {cards.map((card, index) => (
+                    // 管理ページから追加した単語帳では表面が重複することがあるので、番号をキーにする
+                    <tr key={index} className="border-t border-gray-100">
                       <td className="py-2 pr-4 font-bold">{card.front}</td>
                       <td className="py-2 text-gray-600">{card.back}</td>
                     </tr>
