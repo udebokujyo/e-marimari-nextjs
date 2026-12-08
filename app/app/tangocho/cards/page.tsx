@@ -4,9 +4,7 @@ import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import Header from '../../../components/Header';
 import Footer from '../../../components/Footer';
-import CopyButton from './CopyButton';
-import WordListButton from './WordListButton';
-import { formatDeck } from '../decks';
+import DeckList from './DeckList';
 import { listDecks } from '../deckStore';
 
 export const metadata: Metadata = {
@@ -16,8 +14,6 @@ export const metadata: Metadata = {
 
 // 単語帳は管理ページから追加・削除されるので、毎回 DynamoDB から読み直す
 export const dynamic = 'force-dynamic';
-
-const colors = ['#08d9d6', '#ffb703', '#8338ec', '#ff2e63'];
 
 const CardsPage = async () => {
   const decks = await listDecks();
@@ -55,30 +51,7 @@ const CardsPage = async () => {
       {/* --- Deck List Section --- */}
       <section className="py-16 px-4">
         <div className="container mx-auto max-w-3xl space-y-8">
-          {decks.length === 0 && (
-            <p className="text-center font-bold text-gray-400">単語帳はまだありません。</p>
-          )}
-          {decks.map((deck, index) => {
-            const color = colors[index % colors.length];
-            return (
-              <article
-                key={deck.id}
-                className="bg-white border-2 rounded-2xl p-6"
-                style={{ borderColor: color, boxShadow: `5px 5px 0 ${color}` }}
-              >
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div>
-                    <h2 className="text-xl font-bold" style={{ color }}>{deck.title}</h2>
-                    <p className="text-sm font-bold text-gray-400">{deck.cards.length} 枚</p>
-                  </div>
-                  <div className="flex flex-wrap gap-3">
-                    <WordListButton title={deck.title} cards={deck.cards} color={color} copyText={formatDeck(deck)} />
-                    <CopyButton text={formatDeck(deck)} />
-                  </div>
-                </div>
-              </article>
-            );
-          })}
+          <DeckList decks={decks} />
         </div>
       </section>
 
