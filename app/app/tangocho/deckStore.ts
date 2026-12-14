@@ -8,7 +8,7 @@ import { initialDecks, type Card, type Deck } from './decks';
 // DynamoDB に保存する1件。パーティションキーは id（文字列）
 type DeckItem = Deck & { createdAt: string };
 
-// 同じテーブルに読み上げの文章（kind が 'reading'。app/reading/readingStore.ts）も入っている。
+// 同じテーブルに読み上げの文章（kind が 'reading'。app/listening/readingStore.ts）も入っている。
 // 単語帳には kind がない
 type ScannedItem = DeckItem & { kind?: string };
 

@@ -4,14 +4,14 @@ import { revalidatePath } from 'next/cache';
 import { checkPassword, endSession, isLoggedIn, startSession } from './auth';
 import { addDeck, deleteDeck, DeckNotFoundError, importInitialDecks, listDecks, updateDeck } from '../app/tangocho/deckStore';
 import { parseDeckText } from '../app/tangocho/decks';
-import { addReading, deleteReading, parseReadingText, ReadingNotFoundError, updateReading } from '../reading/readingStore';
+import { addReading, deleteReading, parseReadingText, ReadingNotFoundError, updateReading } from '../listening/readingStore';
 
 export type FormState = { error?: string; message?: string };
 
 const refresh = () => {
   revalidatePath('/admin');
   revalidatePath('/app/tangocho/cards');
-  revalidatePath('/reading');
+  revalidatePath('/listening');
 };
 
 export const login = async (_prev: FormState, formData: FormData): Promise<FormState> => {

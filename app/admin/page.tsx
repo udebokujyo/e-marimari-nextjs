@@ -8,7 +8,7 @@ import { isLoggedIn, isPasswordConfigured } from './auth';
 import { logout } from './actions';
 import { listDecks } from '../app/tangocho/deckStore';
 import { formatDeck, initialDecks } from '../app/tangocho/decks';
-import { listReadings } from '../reading/readingStore';
+import { listReadings } from '../listening/readingStore';
 import { AddDeckForm, AddReadingForm, DeckListItem, ImportInitialDecksButton, LoginForm, ReadingListItem } from './AdminForms';
 
 export const metadata: Metadata = {
@@ -99,7 +99,7 @@ const AdminPage = async () => {
               <section>
                 <div className="flex items-baseline justify-between gap-4 mb-4">
                   <h2 className="text-2xl font-bold">読み上げの文章</h2>
-                  <Link href="/reading" className="text-sm font-bold text-[#08a5a3] underline">読み上げページを見る</Link>
+                  <Link href="/listening" className="text-sm font-bold text-[#08a5a3] underline">読み上げページを見る</Link>
                 </div>
                 {readings.length === 0 ? (
                   <p className="bg-[#f0ffff] p-6 rounded-2xl font-bold">文章はまだありません。</p>
