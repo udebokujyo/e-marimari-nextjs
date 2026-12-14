@@ -4,12 +4,14 @@ import { revalidatePath } from 'next/cache';
 import { checkPassword, endSession, isLoggedIn, startSession } from './auth';
 import { addDeck, deleteDeck, DeckNotFoundError, importInitialDecks, listDecks, updateDeck } from '../app/tangocho/deckStore';
 import { parseDeckText } from '../app/tangocho/decks';
+import { addReading, deleteReading, parseReadingText, ReadingNotFoundError, updateReading } from '../reading/readingStore';
 
 export type FormState = { error?: string; message?: string };
 
 const refresh = () => {
   revalidatePath('/admin');
   revalidatePath('/app/tangocho/cards');
+  revalidatePath('/reading');
 };
 
 export const login = async (_prev: FormState, formData: FormData): Promise<FormState> => {
@@ -104,4 +106,65 @@ export const importInitialDecksAction = async (): Promise<FormState> => {
   }
   refresh();
   return { message: '初期データを取り込みました。' };
+};
+
+export const addReadingAction = async (_prev: FormState, formData: FormData): Promise<FormState> => {
+  if (!(await isLoggedIn())) {
+    return { error: 'ログインし直してください。' };
+  }
+  const result = parseReadingText(String(formData.get('text') ?? ''));
+  if (!result.ok) {
+    return { error: result.error };
+  }
+  try {
+    await addReading(result.text);
+  } catch (e) {
+    console.error(e);
+    return { error: '保存できませんでした。時間をおいてもう一度試してください。' };
+  }
+  refresh();
+  return { message: '文章を追加しました。' };
+};
+
+export const updateReadingAction = async (_prev: FormState, formData: FormData): Promise<FormState> => {
+  if (!(await isLoggedIn())) {
+    return { error: 'ログインし直してください。' };
+  }
+  const id = String(formData.get('id') ?? '');
+  if (id === '') {
+    return { error: '編集する文章が指定されていません。' };
+  }
+  const result = parseReadingText(String(formData.get('text') ?? ''));
+  if (!result.ok) {
+    return { error: result.error };
+  }
+  try {
+    await updateReading(id, result.text);
+  } catch (e) {
+    if (e instanceof ReadingNotFoundError) {
+      return { error: 'この文章は削除されています。ページを読み込み直してください。' };
+    }
+    console.error(e);
+    return { error: '保存できませんでした。時間をおいてもう一度試してください。' };
+  }
+  refresh();
+  return { message: '文章を保存しました。' };
+};
+
+export const deleteReadingAction = async (_prev: FormState, formData: FormData): Promise<FormState> => {
+  if (!(await isLoggedIn())) {
+    return { error: 'ログインし直してください。' };
+  }
+  const id = String(formData.get('id') ?? '');
+  if (id === '') {
+    return { error: '削除する文章が指定されていません。' };
+  }
+  try {
+    await deleteReading(id);
+  } catch (e) {
+    console.error(e);
+    return { error: '削除できませんでした。時間をおいてもう一度試してください。' };
+  }
+  refresh();
+  return {};
 };

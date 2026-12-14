@@ -8,7 +8,8 @@ import { isLoggedIn, isPasswordConfigured } from './auth';
 import { logout } from './actions';
 import { listDecks } from '../app/tangocho/deckStore';
 import { formatDeck, initialDecks } from '../app/tangocho/decks';
-import { AddDeckForm, DeckListItem, ImportInitialDecksButton, LoginForm } from './AdminForms';
+import { listReadings } from '../reading/readingStore';
+import { AddDeckForm, AddReadingForm, DeckListItem, ImportInitialDecksButton, LoginForm, ReadingListItem } from './AdminForms';
 
 export const metadata: Metadata = {
   title: '管理ページ | e-marimari',
@@ -20,7 +21,7 @@ export const dynamic = 'force-dynamic';
 
 const AdminPage = async () => {
   const loggedIn = await isLoggedIn();
-  const decks = loggedIn ? await listDecks() : [];
+  const [decks, readings] = loggedIn ? await Promise.all([listDecks(), listReadings()]) : [[], []];
 
   return (
     <div className="min-h-screen bg-white text-[#252a34] font-rounded">
@@ -91,6 +92,31 @@ const AdminPage = async () => {
                 <h2 className="text-2xl font-bold mb-4">単語帳を追加</h2>
                 <div className="bg-white p-6 rounded-2xl">
                   <AddDeckForm />
+                </div>
+              </section>
+
+              {/* --- 読み上げの文章の一覧 --- */}
+              <section>
+                <div className="flex items-baseline justify-between gap-4 mb-4">
+                  <h2 className="text-2xl font-bold">読み上げの文章</h2>
+                  <Link href="/reading" className="text-sm font-bold text-[#08a5a3] underline">読み上げページを見る</Link>
+                </div>
+                {readings.length === 0 ? (
+                  <p className="bg-[#f0ffff] p-6 rounded-2xl font-bold">文章はまだありません。</p>
+                ) : (
+                  <ul className="space-y-3">
+                    {readings.map((reading) => (
+                      <ReadingListItem key={reading.id} id={reading.id} text={reading.text} />
+                    ))}
+                  </ul>
+                )}
+              </section>
+
+              {/* --- 読み上げの文章の追加 --- */}
+              <section className="bg-gradient-to-br from-[#fff0f5] via-[#e0ffff] to-[#f0e6ff] p-6 md:p-8 rounded-3xl">
+                <h2 className="text-2xl font-bold mb-4">文章を追加</h2>
+                <div className="bg-white p-6 rounded-2xl">
+                  <AddReadingForm />
                 </div>
               </section>
             </div>

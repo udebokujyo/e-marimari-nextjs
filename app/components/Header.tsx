@@ -7,6 +7,7 @@ import { Heart, Instagram, Twitter, Menu, X } from 'lucide-react';
 const navItems = [
   { href: '/#news', label: 'NEWS' },
   { href: '/app', label: 'APP' },
+  { href: '/reading', label: 'READING' },
   { href: '/#blog', label: 'BLOG' },
   { href: '/#contact', label: 'CONTACT' },
 ];

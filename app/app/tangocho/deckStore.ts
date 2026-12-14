@@ -8,7 +8,11 @@ import { initialDecks, type Card, type Deck } from './decks';
 // DynamoDB に保存する1件。パーティションキーは id（文字列）
 type DeckItem = Deck & { createdAt: string };
 
-const tableName = process.env.DECKS_TABLE_NAME;
+// 同じテーブルに読み上げの文章（kind が 'reading'。app/reading/readingStore.ts）も入っている。
+// 単語帳には kind がない
+type ScannedItem = DeckItem & { kind?: string };
+
+export const tableName = process.env.DECKS_TABLE_NAME;
 
 // Amplify Hosting では AWS_ で始まる環境変数を設定できないため、TANGOCHO_AWS_ で受け取る。
 // アクセスキーがなければ、AWS SDK の標準の方法（Amplify のコンピューティングロールなど）で認証する。
@@ -23,7 +27,7 @@ const createClient = () => {
 };
 
 let docClient: DynamoDBDocumentClient | undefined;
-const getClient = () => (docClient ??= createClient());
+export const getClient = () => (docClient ??= createClient());
 
 // 開発用のメモリ上の保存先（サーバーを再起動すると初期データに戻る）。
 // 開発サーバーはファイル変更のたびにモジュールを読み直すので、globalThis に置いて消えないようにする
@@ -34,7 +38,7 @@ const getMemoryItems = () =>
     createdAt: new Date(Date.UTC(2026, 0, 1, 0, 0, index)).toISOString(),
   })));
 
-const isMemoryMode = () => {
+export const isMemoryMode = () => {
   if (tableName) return false;
   if (process.env.NODE_ENV === 'production') {
     throw new Error('DECKS_TABLE_NAME が設定されていません。');
@@ -50,14 +54,14 @@ export const listDecks = async (): Promise<Deck[]> => {
   if (isMemoryMode()) {
     return [...getMemoryItems()].sort(byCreatedAt).map(toDeck);
   }
-  const items: DeckItem[] = [];
+  const items: ScannedItem[] = [];
   let startKey: Record<string, unknown> | undefined;
   do {
     const result = await getClient().send(new ScanCommand({ TableName: tableName, ExclusiveStartKey: startKey }));
-    items.push(...((result.Items ?? []) as DeckItem[]));
+    items.push(...((result.Items ?? []) as ScannedItem[]));
     startKey = result.LastEvaluatedKey;
   } while (startKey);
-  return items.sort(byCreatedAt).map(toDeck);
+  return items.filter((item) => item.kind === undefined).sort(byCreatedAt).map(toDeck);
 };
 
 const putItem = async (item: DeckItem) => {
