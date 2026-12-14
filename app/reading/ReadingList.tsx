@@ -43,6 +43,7 @@ const ReadingList = ({ readings }: Props) => {
   // Chrome では、読み上げ中の SpeechSynthesisUtterance が破棄されると終了の通知が来なくなるので、持っておく
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const runRef = useRef(0);
 
   // 音声の一覧は、あとから読み込まれることがある（特に Android の Chrome）
   useEffect(() => {
@@ -64,42 +65,67 @@ const ReadingList = ({ readings }: Props) => {
   const speak = (reading: Reading) => {
     const synth = window.speechSynthesis;
     const lang = detectLang(reading.text);
-    const utterance = new SpeechSynthesisUtterance(reading.text);
-    utterance.lang = lang;
-    utterance.rate = rate;
     const voice = findVoice(voicesRef.current.length > 0 ? voicesRef.current : synth.getVoices(), lang);
-    if (voice) utterance.voice = voice;
+    // 読み上げるたびに番号を変え、停止や別の文章の読み上げのあとに、前の読み上げの続きをしないようにする
+    const run = ++runRef.current;
+
+    // Android では、一覧にある音声でもデータが端末に入っておらず synthesis-failed になることがある。
+    // そのときは、音声の指定をやめて、それでもだめなら言語の指定もやめて、端末の標準の音声で読み直す
+    const attempts: { voice: SpeechSynthesisVoice | null; lang: string }[] = [
+      ...(voice ? [{ voice, lang }] : []),
+      { voice: null, lang },
+      { voice: null, lang: '' },
+    ];
 
     // 別の文章を読み始めたときは、前の文章の終了で表示を戻さない
     const finish = () => setSpeakingId((current) => (current === reading.id ? null : current));
-    utterance.onend = finish;
-    utterance.onerror = (event) => {
-      finish();
-      // 停止ボタンや、別の文章を読み始めたことによる中断はエラーとして出さない
-      if (event.error !== 'interrupted' && event.error !== 'canceled') {
-        setError(`読み上げられませんでした（${event.error}）。端末の「テキスト読み上げ」の設定で、${lang === 'ja-JP' ? '日本語' : '英語'}の音声が使えるか確かめてください。`);
-      }
+
+    const speakAttempt = (index: number) => {
+      const attempt = attempts[index];
+      const utterance = new SpeechSynthesisUtterance(reading.text);
+      if (attempt.lang) utterance.lang = attempt.lang;
+      if (attempt.voice) utterance.voice = attempt.voice;
+      utterance.rate = rate;
+      utterance.onend = () => {
+        if (run === runRef.current) finish();
+      };
+      utterance.onerror = (event) => {
+        if (run !== runRef.current) return;
+        // 停止ボタンや、別の文章を読み始めたことによる中断はエラーとして出さない
+        if (event.error === 'interrupted' || event.error === 'canceled') {
+          finish();
+          return;
+        }
+        if (index + 1 < attempts.length) {
+          speakAttempt(index + 1);
+          return;
+        }
+        finish();
+        setError(
+          `読み上げられませんでした（${event.error}）。端末の設定の「テキスト読み上げの出力」で、優先するエンジンを「Google 音声サービス」にし、${lang === 'ja-JP' ? '日本語' : '英語'}の音声データをインストールしてから、もう一度試してください。`,
+        );
+      };
+      utteranceRef.current = utterance;
+      synth.resume();
+      synth.speak(utterance);
     };
-    utteranceRef.current = utterance;
+
     setError(null);
     setSpeakingId(reading.id);
 
     clearTimeout(timerRef.current);
     // Android の Chrome では、止めた直後に読み始めると無視されることがあるので、止めたときは少し待つ。
-    // 一時停止のまま固まっていることもあるので、再開もしておく
-    const start = () => {
-      synth.resume();
-      synth.speak(utterance);
-    };
+    // 一時停止のまま固まっていることもあるので、読む前に再開もしておく
     if (synth.speaking || synth.pending) {
       synth.cancel();
-      timerRef.current = setTimeout(start, 250);
+      timerRef.current = setTimeout(() => speakAttempt(0), 250);
     } else {
-      start();
+      speakAttempt(0);
     }
   };
 
   const stop = () => {
+    runRef.current++;
     clearTimeout(timerRef.current);
     window.speechSynthesis.cancel();
     setSpeakingId(null);
