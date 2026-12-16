@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { checkPassword, endSession, isLoggedIn, startSession } from './auth';
 import { addDeck, deleteDeck, DeckNotFoundError, importInitialDecks, listDecks, updateDeck } from '../app/tangocho/deckStore';
 import { parseDeckText } from '../app/tangocho/decks';
-import { addReading, deleteReading, parseReadingText, ReadingNotFoundError, updateReading } from '../listening/readingStore';
+import { addReading, deleteReading, parseReadingInput, ReadingNotFoundError, updateReading } from '../listening/readingStore';
 
 export type FormState = { error?: string; message?: string };
 
@@ -112,18 +112,18 @@ export const addReadingAction = async (_prev: FormState, formData: FormData): Pr
   if (!(await isLoggedIn())) {
     return { error: 'ログインし直してください。' };
   }
-  const result = parseReadingText(String(formData.get('text') ?? ''));
+  const result = parseReadingInput(String(formData.get('title') ?? ''), String(formData.get('text') ?? ''));
   if (!result.ok) {
     return { error: result.error };
   }
   try {
-    await addReading(result.text);
+    await addReading(result.title, result.text);
   } catch (e) {
     console.error(e);
     return { error: '保存できませんでした。時間をおいてもう一度試してください。' };
   }
   refresh();
-  return { message: '文章を追加しました。' };
+  return { message: `「${result.title}」を追加しました。` };
 };
 
 export const updateReadingAction = async (_prev: FormState, formData: FormData): Promise<FormState> => {
@@ -134,12 +134,12 @@ export const updateReadingAction = async (_prev: FormState, formData: FormData):
   if (id === '') {
     return { error: '編集する文章が指定されていません。' };
   }
-  const result = parseReadingText(String(formData.get('text') ?? ''));
+  const result = parseReadingInput(String(formData.get('title') ?? ''), String(formData.get('text') ?? ''));
   if (!result.ok) {
     return { error: result.error };
   }
   try {
-    await updateReading(id, result.text);
+    await updateReading(id, result.title, result.text);
   } catch (e) {
     if (e instanceof ReadingNotFoundError) {
       return { error: 'この文章は削除されています。ページを読み込み直してください。' };
@@ -148,7 +148,7 @@ export const updateReadingAction = async (_prev: FormState, formData: FormData):
     return { error: '保存できませんでした。時間をおいてもう一度試してください。' };
   }
   refresh();
-  return { message: '文章を保存しました。' };
+  return { message: `「${result.title}」を保存しました。` };
 };
 
 export const deleteReadingAction = async (_prev: FormState, formData: FormData): Promise<FormState> => {

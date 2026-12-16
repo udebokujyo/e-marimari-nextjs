@@ -1,6 +1,6 @@
 "use client";
 import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { Square, Volume2 } from 'lucide-react';
+import { Search, Square, Volume2, X } from 'lucide-react';
 import type { Reading } from './readingStore';
 
 type Props = {
@@ -18,6 +18,9 @@ const rates = [
 // ひらがな・カタカナ・漢字を含む文章は日本語、それ以外は英語で読む。
 // スマホでは言語を指定しないと別の言語の音声で読まれることがあるので、必ず指定する
 const detectLang = (text: string) => (/[぀-ヿ㐀-鿿]/.test(text) ? 'ja-JP' : 'en-US');
+
+// 全角・半角と、英字の大文字・小文字を区別せずに比べる（単語カードの絞り込みと同じ）
+const normalize = (text: string) => text.normalize('NFKC').toLowerCase();
 
 // ブラウザが読み上げに対応しているか（サーバーでの描画時は「対応している」として扱う）
 const subscribe = () => () => {};
@@ -39,6 +42,7 @@ const ReadingList = ({ readings }: Props) => {
   const [rate, setRate] = useState(1.0);
   const [speakingId, setSpeakingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
   const voicesRef = useRef<SpeechSynthesisVoice[]>([]);
   // Chrome では、読み上げ中の SpeechSynthesisUtterance が破棄されると終了の通知が来なくなるので、持っておく
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
@@ -135,6 +139,9 @@ const ReadingList = ({ readings }: Props) => {
     return <p className="text-center font-bold text-gray-400">文章はまだありません。</p>;
   }
 
+  const keyword = normalize(query.trim());
+  const filteredReadings = keyword ? readings.filter((reading) => normalize(reading.title).includes(keyword)) : readings;
+
   return (
     <>
       {!isSupported && (
@@ -146,6 +153,29 @@ const ReadingList = ({ readings }: Props) => {
       {error && (
         <p className="bg-[#fff0f5] p-4 rounded-2xl font-bold text-[#ff2e63]" role="alert">{error}</p>
       )}
+
+      {/* --- 絞り込み --- */}
+      <div className="relative">
+        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="タイトルで絞り込む"
+          aria-label="タイトルで絞り込む"
+          className="w-full border-2 border-gray-200 rounded-full pl-12 pr-12 py-3 font-bold focus:outline-none focus:border-[#ff2e63] [&::-webkit-search-cancel-button]:hidden"
+        />
+        {query && (
+          <button
+            type="button"
+            onClick={() => setQuery('')}
+            aria-label="絞り込みを解除"
+            className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-[#ff2e63]"
+          >
+            <X className="w-5 h-5" strokeWidth={3} />
+          </button>
+        )}
+      </div>
 
       {/* --- 読み上げの速さ --- */}
       <div className="flex flex-wrap items-center justify-center gap-3" role="radiogroup" aria-label="読み上げの速さ">
@@ -168,7 +198,11 @@ const ReadingList = ({ readings }: Props) => {
         ))}
       </div>
 
-      {readings.map((reading, index) => {
+      {filteredReadings.length === 0 && (
+        <p className="text-center font-bold text-gray-400">「{query.trim()}」に合う文章はありません。</p>
+      )}
+
+      {filteredReadings.map((reading, index) => {
         const color = colors[index % colors.length];
         const isSpeaking = speakingId === reading.id;
         return (
@@ -177,6 +211,9 @@ const ReadingList = ({ readings }: Props) => {
             className="bg-white border-2 rounded-2xl p-6 space-y-4"
             style={{ borderColor: color, boxShadow: `5px 5px 0 ${color}` }}
           >
+            {reading.title && (
+              <h2 className="text-xl font-bold break-words" style={{ color }}>{reading.title}</h2>
+            )}
             <p className="text-lg font-bold leading-relaxed whitespace-pre-wrap break-words">{reading.text}</p>
             <div className="flex justify-end">
               {isSpeaking ? (

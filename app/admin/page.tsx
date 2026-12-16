@@ -106,7 +106,7 @@ const AdminPage = async () => {
                 ) : (
                   <ul className="space-y-3">
                     {readings.map((reading) => (
-                      <ReadingListItem key={reading.id} id={reading.id} text={reading.text} />
+                      <ReadingListItem key={reading.id} id={reading.id} title={reading.title} text={reading.text} />
                     ))}
                   </ul>
                 )}

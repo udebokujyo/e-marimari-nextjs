@@ -178,6 +178,9 @@ export const ImportInitialDecksButton = () => {
 const readingTextareaClass =
   'w-full p-4 border-2 border-gray-200 rounded-xl text-sm leading-relaxed focus:outline-none focus:border-[#08d9d6] focus:bg-[#f0ffff] transition';
 
+const readingTitleInputClass =
+  'w-full p-3 border-2 border-gray-200 rounded-xl font-bold focus:outline-none focus:border-[#08d9d6] focus:bg-[#f0ffff] transition';
+
 export const AddReadingForm = () => {
   const [state, formAction, isPending] = useActionState(addReadingAction, initialState);
   const formRef = useRef<HTMLFormElement>(null);
@@ -189,6 +192,16 @@ export const AddReadingForm = () => {
 
   return (
     <form ref={formRef} action={formAction} className="space-y-4">
+      <label className="block font-bold text-[#ff2e63]" htmlFor="reading-title">タイトル</label>
+      <input
+        id="reading-title"
+        name="title"
+        type="text"
+        required
+        maxLength={100}
+        placeholder="月のクイズ"
+        className={readingTitleInputClass}
+      />
       <label className="block font-bold text-[#ff2e63]" htmlFor="reading-text">読み上げる文章</label>
       <p className="text-sm text-gray-500 leading-relaxed">
         入力した文章が、読み上げページにそのまま表示されます。日本語の文字を含む文章は日本語の音声、それ以外は英語の音声で読み上げます。
@@ -211,13 +224,17 @@ export const AddReadingForm = () => {
 };
 
 // 一覧の1行。「編集」を押すと、今の内容を入れた入力欄がその下に開く
-export const ReadingListItem = ({ id, text }: { id: string; text: string }) => {
+export const ReadingListItem = ({ id, title, text }: { id: string; title: string; text: string }) => {
   const [isEditing, setIsEditing] = useState(false);
 
   return (
     <li className="border-2 border-gray-100 rounded-2xl p-4">
       <div className="flex items-start justify-between gap-4">
-        <p className="font-bold whitespace-pre-wrap break-words line-clamp-3 min-w-0">{text}</p>
+        <div className="min-w-0">
+          {/* タイトルを付ける前に登録した文章は、編集でタイトルを付けてもらう */}
+          <p className={`font-bold break-words ${title ? '' : 'text-[#ff2e63]'}`}>{title || '（タイトルなし）'}</p>
+          <p className="text-sm text-gray-500 whitespace-pre-wrap break-words line-clamp-2">{text}</p>
+        </div>
         <div className="flex items-start gap-2 shrink-0">
           <button
             type="button"
@@ -227,15 +244,15 @@ export const ReadingListItem = ({ id, text }: { id: string; text: string }) => {
             <Pencil className="w-4 h-4" />
             {isEditing ? '閉じる' : '編集'}
           </button>
-          <DeleteReadingButton id={id} />
+          <DeleteReadingButton id={id} title={title} />
         </div>
       </div>
-      {isEditing && <EditReadingForm id={id} text={text} onSaved={() => setIsEditing(false)} />}
+      {isEditing && <EditReadingForm id={id} title={title} text={text} onSaved={() => setIsEditing(false)} />}
     </li>
   );
 };
 
-const EditReadingForm = ({ id, text, onSaved }: { id: string; text: string; onSaved: () => void }) => {
+const EditReadingForm = ({ id, title, text, onSaved }: { id: string; title: string; text: string; onSaved: () => void }) => {
   const [state, formAction, isPending] = useActionState(updateReadingAction, initialState);
 
   // 保存できたら入力欄を閉じる
@@ -246,6 +263,16 @@ const EditReadingForm = ({ id, text, onSaved }: { id: string; text: string; onSa
   return (
     <form action={formAction} className="mt-4 space-y-3">
       <input type="hidden" name="id" value={id} />
+      <input
+        name="title"
+        type="text"
+        required
+        maxLength={100}
+        defaultValue={title}
+        placeholder="タイトル"
+        aria-label="タイトル"
+        className={readingTitleInputClass}
+      />
       <textarea name="text" rows={5} required defaultValue={text} aria-label="読み上げる文章" className={readingTextareaClass} />
       <Message state={state} />
       <button type="submit" disabled={isPending} className={primaryButton}>
@@ -256,13 +283,13 @@ const EditReadingForm = ({ id, text, onSaved }: { id: string; text: string; onSa
   );
 };
 
-const DeleteReadingButton = ({ id }: { id: string }) => {
+const DeleteReadingButton = ({ id, title }: { id: string; title: string }) => {
   const [state, formAction, isPending] = useActionState(deleteReadingAction, initialState);
   return (
     <form
       action={formAction}
       onSubmit={(e) => {
-        if (!window.confirm('この文章を削除します。元に戻せません。よろしいですか？')) e.preventDefault();
+        if (!window.confirm(`${title ? `「${title}」` : 'この文章'}を削除します。元に戻せません。よろしいですか？`)) e.preventDefault();
       }}
       className="flex flex-col items-end gap-1"
     >

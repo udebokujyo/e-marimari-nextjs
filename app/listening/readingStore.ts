@@ -7,13 +7,16 @@ import { getClient, isMemoryMode, tableName } from '../app/tangocho/deckStore';
 
 export type Reading = {
   id: string;
+  title: string;
   text: string;
 };
 
-type ReadingItem = Reading & { kind: typeof KIND; createdAt: string };
+// タイトルを付ける前に登録した文章には title がない
+type ReadingItem = Omit<Reading, 'title'> & { title?: string; kind: typeof KIND; createdAt: string };
 
 const KIND = 'reading';
 
+export const MAX_READING_TITLE_LENGTH = 100;
 export const MAX_READING_TEXT_LENGTH = 2000;
 
 // 開発用のメモリ上の保存先（サーバーを再起動すると初期データに戻る）
@@ -23,6 +26,7 @@ const getMemoryItems = () =>
     {
       id: randomUUID(),
       kind: KIND,
+      title: '月のクイズ',
       text: 'This is a month. It is the shortest one in the year, and it has only twenty-eight or twenty-nine days. What is this month?',
       createdAt: new Date(Date.UTC(2026, 0, 1)).toISOString(),
     },
@@ -30,7 +34,7 @@ const getMemoryItems = () =>
 
 const byCreatedAt = (a: ReadingItem, b: ReadingItem) => a.createdAt.localeCompare(b.createdAt);
 
-const toReading = ({ id, text }: ReadingItem): Reading => ({ id, text });
+const toReading = ({ id, title, text }: ReadingItem): Reading => ({ id, title: title ?? '', text });
 
 export const listReadings = async (): Promise<Reading[]> => {
   if (isMemoryMode()) {
@@ -54,8 +58,8 @@ export const listReadings = async (): Promise<Reading[]> => {
   return items.sort(byCreatedAt).map(toReading);
 };
 
-export const addReading = async (text: string): Promise<void> => {
-  const item: ReadingItem = { id: randomUUID(), kind: KIND, text, createdAt: new Date().toISOString() };
+export const addReading = async (title: string, text: string): Promise<void> => {
+  const item: ReadingItem = { id: randomUUID(), kind: KIND, title, text, createdAt: new Date().toISOString() };
   if (isMemoryMode()) {
     getMemoryItems().push(item);
     return;
@@ -66,10 +70,11 @@ export const addReading = async (text: string): Promise<void> => {
 // 別の画面で削除済みの文章を作り直したり、単語帳を書き換えたりしないよう、読み上げの文章があるときだけ更新する
 export class ReadingNotFoundError extends Error {}
 
-export const updateReading = async (id: string, text: string): Promise<void> => {
+export const updateReading = async (id: string, title: string, text: string): Promise<void> => {
   if (isMemoryMode()) {
     const item = getMemoryItems().find((reading) => reading.id === id);
     if (!item) throw new ReadingNotFoundError();
+    item.title = title;
     item.text = text;
     return;
   }
@@ -78,10 +83,10 @@ export const updateReading = async (id: string, text: string): Promise<void> => 
       new UpdateCommand({
         TableName: tableName,
         Key: { id },
-        UpdateExpression: 'SET #text = :text',
+        UpdateExpression: 'SET #title = :title, #text = :text',
         ConditionExpression: '#kind = :kind',
-        ExpressionAttributeNames: { '#text': 'text', '#kind': 'kind' },
-        ExpressionAttributeValues: { ':text': text, ':kind': KIND },
+        ExpressionAttributeNames: { '#title': 'title', '#text': 'text', '#kind': 'kind' },
+        ExpressionAttributeValues: { ':title': title, ':text': text, ':kind': KIND },
       }),
     );
   } catch (e) {
@@ -112,12 +117,20 @@ export const deleteReading = async (id: string): Promise<void> => {
   }
 };
 
-// 入力された文章を確かめる。前後の空白と改行は取り除く
-export const parseReadingText = (input: string): { ok: true; text: string } | { ok: false; error: string } => {
-  const text = input.replace(/\r\n?/g, '\n').trim();
+// 入力されたタイトルと文章を確かめる。前後の空白と改行は取り除く
+export const parseReadingInput = (
+  titleInput: string,
+  textInput: string,
+): { ok: true; title: string; text: string } | { ok: false; error: string } => {
+  const title = titleInput.trim();
+  const text = textInput.replace(/\r\n?/g, '\n').trim();
+  if (title === '') return { ok: false, error: 'タイトルを入力してください。' };
+  if (title.length > MAX_READING_TITLE_LENGTH) {
+    return { ok: false, error: `タイトルは ${MAX_READING_TITLE_LENGTH} 文字以内にしてください（今は ${title.length} 文字）。` };
+  }
   if (text === '') return { ok: false, error: '文章を入力してください。' };
   if (text.length > MAX_READING_TEXT_LENGTH) {
     return { ok: false, error: `文章は ${MAX_READING_TEXT_LENGTH} 文字以内にしてください（今は ${text.length} 文字）。` };
   }
-  return { ok: true, text };
+  return { ok: true, title, text };
 };
